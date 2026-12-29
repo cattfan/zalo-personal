@@ -1,0 +1,132 @@
+{
+  "name": "Zalo Personal Bridge — Verified Webhook Auto-Reply",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zalo-incoming",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Zalo Incoming Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('node:crypto');\n\nconst secret = $env.ZALO_WEBHOOK_SECRET || '';\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst rawSig = String(headers['x-zalo-signature'] || headers['X-Zalo-Signature'] || '');\nconst receivedHex = rawSig.startsWith('sha256=') ? rawSig.slice(7) : rawSig;\n\nconst bodyObj = item.json.body || {};\nconst rawBody = typeof item.binary?.data === 'string'\n  ? item.binary.data\n  : JSON.stringify(bodyObj);\n\nlet verified = false;\nif (secret && receivedHex) {\n  const expectedHex = crypto.createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');\n  const a = Buffer.from(expectedHex, 'hex');\n  const b = Buffer.from(receivedHex, 'hex');\n  verified = a.length === b.length && crypto.timingSafeEqual(a, b);\n}\n\nconst eventType = bodyObj.event || '';\nconst msg = bodyObj.message || bodyObj.data || {};\nconst shouldReply = verified && eventType === 'message' && !msg.fromMe && Boolean(msg.peerId);\n\nreturn [{\n  json: {\n    verified,\n    shouldReply,\n    accountId: bodyObj.accountId || 'shop-1',\n    toId: msg.peerId || '',\n    incomingText: msg.text || '',\n    replyText: 'Thanks for your message! Our team will respond shortly.'\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Verify HMAC & Filter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-verified",
+              "leftValue": "={{ $json.shouldReply }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Should Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.ZALO_BRIDGE_URL || 'http://127.0.0.1:8787') + '/v1/messages/text' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.ZALO_BRIDGE_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ accountId: $json.accountId, toId: $json.toId, text: $json.replyText }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Reply via Zalo Bridge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 220]
+    }
+  ],
+  "connections": {
+    "Zalo Incoming Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC & Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC & Filter": {
+      "main": [
+        [
+          {
+            "node": "Should Reply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Reply?": {
+      "main": [
+        [
+          {
+            "node": "Reply via Zalo Bridge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.tsbuildinfo
+# Kết quả chạy thử và mã QR đăng nhập.
+.verify/
+# Phiên đăng nhập là bí mật, không bao giờ đưa vào kho.
+.env*
+.secrets/
+*.har
+*cookie*.json
+*session*.json
+*.snapshot
+qr*.png

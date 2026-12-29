@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 22, 24]
+        exclude:
+          # Run Node 22 LTS on macOS Apple Silicon to avoid free-tier macOS runner queue timeouts
+          - os: macos-latest
+            node: 20
+          - os: macos-latest
+            node: 24
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck workspace
+        run: pnpm typecheck
+
+      - name: Build workspace
+        run: pnpm build
+
+      - name: Run test suite
+        run: ${{ matrix.node == 20 && 'pnpm exec vitest run --reporter=json' || 'pnpm test' }}
+
+      - name: Run simulator spike
+        run: pnpm spike --sim
+
+      - name: Run Node runtime smoke test
+        run: node scripts/check-runtime-smoke.mjs
+
+  runtimes:
+    name: Runtimes (Bun & Deno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install and build workspace
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Run Bun runtime smoke test
+        run: bun scripts/check-runtime-smoke.mjs
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+
+      - name: Run Deno runtime smoke test
+        run: deno run --allow-read --allow-write --allow-env --allow-ffi --allow-net --allow-sys scripts/check-runtime-smoke.mjs
+
+  docs-and-pack:
+    name: Docs, Pack & Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install and build workspace
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Typecheck README TypeScript snippets
+        run: node scripts/check-readme-snippets.mjs
+
+      - name: Verify npm tarball hygiene
+        run: pnpm --filter @nextstudio/zalo-personal pack --dry-run
+
+      - name: Verify zero committed secrets or session artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          TRACKED="$(git ls-files)"
+          FORBIDDEN="$(printf '%s\n' "$TRACKED" \
+            | grep -E '(\.snapshot$|\.har$|(^|/)qr[^/]*\.png$|[-_]qr\.png$|(^|/)\.secrets/|(^|/)[^/]*(cookie|session)[^/]*\.json$|(^|/)\.env(\.|$))' \
+            | grep -vE '(^|/)\.env\.example$' || true)"
+          if [ -n "$FORBIDDEN" ]; then
+            echo "ERROR: Forbidden secret, QR, or session artifact files are tracked in git:"
+            printf '%s\n' "$FORBIDDEN"
+            exit 1
+          fi
+          echo "Hygiene check passed: zero .snapshot, QR PNG, HAR, or secret files committed."

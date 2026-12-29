@@ -1,0 +1,5 @@
+packages:
+  - packages/*
+  - tooling/*
+minimumReleaseAgeExclude:
+  - '@types/node@26.6.12'

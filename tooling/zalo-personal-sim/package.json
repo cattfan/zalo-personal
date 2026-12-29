@@ -1,0 +1,22 @@
+{
+  "name": "@nextstudio/zalo-personal-sim",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "spike": "node bin/spike.mjs"
+  },
+  "dependencies": {
+    "@nextstudio/zalo-personal": "workspace:*"
+  }
+}

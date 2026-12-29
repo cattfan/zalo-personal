@@ -1,0 +1,32 @@
+# Git & editor metadata
+.git
+.github
+.gitignore
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# Dependencies & build artifacts (rebuilt cleanly inside multi-stage Docker build)
+node_modules
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+
+# Docs, assets, examples, scripts & local verification output
+.verify
+assets
+docs
+examples
+scripts
+*.md
+
+# Secrets, session snapshots, QR codes & captures (never enter build context)
+.env*
+.secrets
+*.snapshot
+*.har
+*cookie*.json
+*session*.json
+qr*.png
+*-qr.png

@@ -1,0 +1,86 @@
+name: Bug Report
+description: Report a reproducible bug in zalo-personal or its companion packages
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug. **Never paste cookies, snapshots, QR images, phone numbers, or proxy credentials** into public issues. For security issues, use [GitHub Security Advisories](https://github.com/cattfan/zalo-personal/security/advisories/new) instead.
+
+  - type: dropdown
+    id: package
+    attributes:
+      label: Affected package
+      options:
+        - "@nextstudio/zalo-personal"
+        - "@nextstudio/zalo-personal-cli"
+        - "@nextstudio/zalo-personal-mcp"
+        - "@nextstudio/zalo-personal-bridge"
+        - "Docker / CI / Docs"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Package version or commit SHA
+      placeholder: "e.g. 0.2.0 or commit SHA"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options:
+        - "Node.js 20"
+        - "Node.js 22"
+        - "Node.js 24"
+        - "Bun"
+        - "Deno"
+        - "Docker"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system & architecture
+      placeholder: "e.g. Ubuntu 24.04 x64, macOS 15 arm64, Windows 11 x64"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Provide minimal code or commands to reproduce (prefer simulator reproduction if possible).
+      render: ts
+    validations:
+      required: true
+
+  - type: textarea
+    id: errors
+    attributes:
+      label: Redacted error output
+      description: Paste `ZaloWebError` code/properties (`code`, `zaloCode`, `httpStatus`, `transportCause`) or stack trace with all secrets removed.
+      render: text
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety & hygiene confirmation
+      options:
+        - label: I confirmed this report contains zero cookies, snapshots, QR images, proxy passwords, or personal user data.
+          required: true
+        - label: I confirmed this is not a security vulnerability (security issues belong in GitHub Security Advisories).
+          required: true

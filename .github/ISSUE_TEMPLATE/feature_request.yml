@@ -1,0 +1,47 @@
+name: Feature Request
+description: Propose a new capability, protocol endpoint, or ecosystem integration
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Target package
+      options:
+        - "@nextstudio/zalo-personal"
+        - "@nextstudio/zalo-personal-cli"
+        - "@nextstudio/zalo-personal-mcp"
+        - "@nextstudio/zalo-personal-bridge"
+        - "Examples / Docker / Docs"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Explain what you are trying to build and what is missing or hard today.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or behavior
+      description: Sketch the desired function signature, CLI flag, MCP tool, or bridge endpoint.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe any workarounds or alternative designs you explored.
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution interest
+      options:
+        - label: I am interested in submitting a pull request for this feature (including simulator tests).
+          required: false

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "zalo-personal": {
+      "command": "npx",
+      "args": ["-y", "@nextstudio/zalo-personal-mcp"],
+      "env": {
+        "ZALO_SNAPSHOT_DIR": "/path/to/secure/zalo-snapshots",
+        "ZALO_SNAPSHOT_KEY": "REPLACE_WITH_32_BYTE_BASE64_KEY",
+        "ZALO_ACCOUNT_ID": "personal-1"
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+# Production Compose stack for @nextstudio/zalo-personal-bridge
+#
+# Quick start:
+#   1. Create a local .env file (never commit .env to git):
+#        ZALO_BRIDGE_TOKEN=<random-hex-token>
+#        ZALO_SNAPSHOT_KEY=<32-byte-base64-key>
+#        ZALO_WEBHOOK_URL=https://your-app.example/webhooks/zalo
+#        ZALO_WEBHOOK_SECRET=<random-hmac-secret>
+#      Generate keys locally:
+#        node -e "console.log('ZALO_SNAPSHOT_KEY=' + require('node:crypto').randomBytes(32).toString('base64'))"
+#        node -e "console.log('ZALO_BRIDGE_TOKEN=' + require('node:crypto').randomBytes(32).toString('hex'))"
+#        node -e "console.log('ZALO_WEBHOOK_SECRET=' + require('node:crypto').randomBytes(32).toString('hex'))"
+#   2. Start the bridge:
+#        docker compose up -d --build
+
+services:
+  zalo-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/cattfan/zalo-personal-bridge:latest
+    container_name: zalo-personal-bridge
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=64m,nosuid
+    ports:
+      # Bound to loopback by default; set ZALO_BRIDGE_BIND=0.0.0.0 only behind a firewall/TLS reverse proxy.
+      - "${ZALO_BRIDGE_BIND:-127.0.0.1}:${ZALO_BRIDGE_PORT:-8787}:${ZALO_BRIDGE_PORT:-8787}"
+    environment:
+      ZALO_BRIDGE_HOST: "0.0.0.0"
+      ZALO_BRIDGE_PORT: "${ZALO_BRIDGE_PORT:-8787}"
+      ZALO_BRIDGE_TOKEN: "${ZALO_BRIDGE_TOKEN:?Set ZALO_BRIDGE_TOKEN in .env}"
+      ZALO_SNAPSHOT_KEY: "${ZALO_SNAPSHOT_KEY:?Set ZALO_SNAPSHOT_KEY (32-byte base64) in .env}"
+      ZALO_SNAPSHOT_DIR: "/data/snapshots"
+      ZALO_WEBHOOK_URL: "${ZALO_WEBHOOK_URL:-}"
+      ZALO_WEBHOOK_SECRET: "${ZALO_WEBHOOK_SECRET:-}"
+      ZALO_PROXY: "${ZALO_PROXY:-}"
+    volumes:
+      - zalo_snapshots:/data/snapshots
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:' + (process.env.ZALO_BRIDGE_PORT || '8787') + '/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  zalo_snapshots:
+    driver: local
