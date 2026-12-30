@@ -22,7 +22,7 @@ export const nodeTransport: ZaloTransport = {
   },
 };
 
-const HOSTS = ['zalo.me', 'zaloapp.com', 'zadn.vn', 'zdn.vn', 'dlfl.vn'];
+export const ZALO_HOSTS: readonly string[] = ['zalo.me', 'zaloapp.com', 'zadn.vn', 'zdn.vn', 'dlfl.vn', 'dlfl.me', 'dlmd.me', 'z-cdn.me'];
 const MAX_BODY = 12 * 1024 * 1024;
 const MAX_REDIRECTS = 8;
 
@@ -31,7 +31,7 @@ export function zaloUrl(raw: string, base?: string): URL {
   let url: URL;
   try { url = new URL(raw, base); } catch { throw new ZaloWebError('bad_response'); }
   const secure = url.protocol === 'https:' || url.protocol === 'wss:';
-  if (!secure || url.port !== '' || url.username !== '' || !HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`))) {
+  if (!secure || url.port !== '' || url.username !== '' || !ZALO_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`))) {
     throw new ZaloWebError('blocked_host', { blockedOrigin: `${url.protocol}//${url.host}` });
   }
   return url;

@@ -310,18 +310,25 @@ export async function connectByPhone(session: ZaloSession, phone: string): Promi
 **Tin cũ từ điện thoại.** Lấy những hội thoại cũ hơn phần máy chủ còn giữ, giống nút "Đồng bộ tin nhắn" của Zalo Web. Dữ liệu được mã hoá trên điện thoại và thư viện mở nó trong hộp kín WebAssembly (cần `zstd` gốc: Node 22.15+, Node 24/26, Bun hoặc Deno).
 
 ```ts
-import { readDirectMessage, readGroupMessage, type ZaloAccountClient } from '@nextstudio/zalo-personal';
+import { downloadMedia, parseMessage, readDirectMessage, readGroupMessage, type ZaloAccountClient } from '@nextstudio/zalo-personal';
 
 // Cần đường nghe đang chạy (account.listen) và chủ tài khoản bấm đồng ý trên điện thoại.
 export async function importPhoneHistory(account: ZaloAccountClient): Promise<void> {
   const result = await account.syncFromPhone({
     from: 0, // mọi tin điện thoại còn giữ
     onStatus: (status) => console.log('điện thoại:', status),
-    onMessages(conversation, messages) {
-      const parsed = messages
-        .map((m) => (conversation.group ? readGroupMessage(m) : readDirectMessage(m)))
-        .filter((m) => m !== undefined);
-      console.log(conversation.threadId, parsed.length);
+    onProgress: (p) => console.log(`[${p.phase}] ${p.conversationsDone}/${p.conversationsTotal} hội thoại · ${p.messagesSynced} tin`),
+    async onMessages(conversation, messages) {
+      for (const raw of messages) {
+        const msg = conversation.group ? readGroupMessage(raw) : readDirectMessage(raw);
+        if (msg === undefined) continue;
+        const parsed = parseMessage(msg);
+        if (parsed.kind === 'photo' && parsed.url !== undefined) {
+          // Tự động đổi ảnh /jxl/ từ Zalo Mobile sang bản /jpg/ chuẩn cho trình duyệt & Vision AI
+          const media = await downloadMedia(account, parsed.url);
+          console.log(conversation.threadId, media.contentType, media.bytes.byteLength);
+        }
+      }
     },
   });
   console.log(result); // { conversations, messages, unsent, unresolved, failed }
@@ -413,7 +420,7 @@ export async function sendOrSwapProxy(
 | Snapshot trên đĩa | Từng tài khoản | AES-256-GCM (`ZPS1`), ràng `id` vào AAD, quyền `0o600`, xoá đệm bản rõ sau khi niêm phong |
 | Phiên bản API · bytes WASM | Dùng chung trong pool | Chỉ tài nguyên công khai, không cookie, không dữ liệu người dùng |
 
-- **Allowlist tên miền.** `zaloUrl` kiểm tra mọi request và từng bước chuyển hướng trước khi gắn bất kỳ cookie nào. Chỉ cho `https:` và `wss:`, không cổng riêng, không thông tin đăng nhập trong URL, và chỉ tới `zalo.me`, `zaloapp.com`, `zadn.vn`, `zdn.vn`, `dlfl.vn` cùng các tên miền con. Tối đa 8 lần chuyển hướng, phản hồi API tối đa 12 MiB.
+- **Allowlist tên miền.** `zaloUrl` kiểm tra mọi request và từng bước chuyển hướng trước khi gắn bất kỳ cookie nào. Chỉ cho `https:` và `wss:`, không cổng riêng, không thông tin đăng nhập trong URL, và chỉ tới `zalo.me`, `zaloapp.com`, `zadn.vn`, `zdn.vn`, `dlfl.vn`, `dlfl.me`, `dlmd.me`, `z-cdn.me` cùng các tên miền con. Tối đa 8 lần chuyển hướng, phản hồi API tối đa 12 MiB.
 - **Lỗi mang mã, không mang bí mật.** Không `ZaloWebError` nào chứa URL, query string, cookie, `deviceId` hay mật khẩu proxy. Host bị chặn chỉ được ghi dạng `scheme://host`.
 - **Hộp kín WebAssembly.** Mô-đun đồng bộ của Zalo Web chỉ có bộ nhớ riêng và một nguồn số ngẫu nhiên: không mạng, không tệp, không biến môi trường, không `process`, không cookie. Thư viện không bao giờ chạy đoạn JavaScript mà mô-đun trả ra.
 - **Chính sách bảo mật.** Xem thêm [`SECURITY.md`](./SECURITY.md) khi báo cáo lỗ hổng.

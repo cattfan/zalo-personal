@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Real-world `syncFromPhone` protobuf decoding**: fixed mobile sync message type mapping (`0/1` text, `3/4` photo, `6` voice, `10` sticker, `12/15` link/rich card, `18` location, `19` video, `20` system info, `22` file, `23` GIF, `24/33` recalled) and preserved `m.content` for text messages accompanied by auxiliary `m.attach[0]` metadata (`{ childnumber: 0 }`).
+
+### Added
+
+- **Media CDN helpers (`media.ts`)**: added `normalizeMediaUrl`, `isZaloJxlUrl`, `sniffImageType`, `downloadMedia`, and `ZALO_MEDIA_HOSTS` (with automatic Zalo Mobile `/jxl/` → `/jpg/` rewrite and magic-byte validation for Chrome/Edge and Vision AI pipelines).
+- **Extended Zalo CDN allowlist (`http.ts`)**: added `dlfl.me`, `dlmd.me`, and `z-cdn.me` to `ZALO_HOSTS` so real Zalo file, video, and media CDN URLs pass host validation.
+- **Unified message content & emoticon helpers (`content.ts`)**: added `parseMessageContent`, `parseMessage` (discriminated union covering text, photo, video, gif, sticker, file, voice, link, location, contact, recalled, system, and unknown — resilient against nested JSON `params` and non-string `chat.undo` `customMsg`), `stickerImageUrl`, `ZALO_EMOTICONS`, `formatZaloEmoticons`, and `reactionEmoji`.
+- **Phone sync progress callback (`phone-sync.ts`)**: added optional `onProgress(progress: PhoneSyncProgress)` to `PhoneSyncOptions` reporting `conversations` and `messages` batch progress.
+
 ## [0.1.1] - 2026-12-30
 
 ### Added

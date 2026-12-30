@@ -310,18 +310,25 @@ export async function connectByPhone(session: ZaloSession, phone: string): Promi
 **History from the phone.** Pulls conversations older than the server retains, the same way Zalo Web's "sync messages" button does. Decryption runs in a WebAssembly sandbox (requires native `zstd`: Node 22.15+, Node 24/26, Bun, or Deno).
 
 ```ts
-import { readDirectMessage, readGroupMessage, type ZaloAccountClient } from '@nextstudio/zalo-personal';
+import { downloadMedia, parseMessage, readDirectMessage, readGroupMessage, type ZaloAccountClient } from '@nextstudio/zalo-personal';
 
 // Needs a running listener (account.listen) and the owner's approval on the phone.
 export async function importPhoneHistory(account: ZaloAccountClient): Promise<void> {
   const result = await account.syncFromPhone({
     from: 0, // everything the phone still holds
     onStatus: (status) => console.log('phone:', status),
-    onMessages(conversation, messages) {
-      const parsed = messages
-        .map((m) => (conversation.group ? readGroupMessage(m) : readDirectMessage(m)))
-        .filter((m) => m !== undefined);
-      console.log(conversation.threadId, parsed.length);
+    onProgress: (p) => console.log(`[${p.phase}] ${p.conversationsDone}/${p.conversationsTotal} threads · ${p.messagesSynced} msgs`),
+    async onMessages(conversation, messages) {
+      for (const raw of messages) {
+        const msg = conversation.group ? readGroupMessage(raw) : readDirectMessage(raw);
+        if (msg === undefined) continue;
+        const parsed = parseMessage(msg);
+        if (parsed.kind === 'photo' && parsed.url !== undefined) {
+          // Automatically rewrites Zalo Mobile /jxl/ photos to browser-safe /jpg/
+          const media = await downloadMedia(account, parsed.url);
+          console.log(conversation.threadId, media.contentType, media.bytes.byteLength);
+        }
+      }
     },
   });
   console.log(result); // { conversations, messages, unsent, unresolved, failed }
@@ -413,7 +420,7 @@ export async function sendOrSwapProxy(
 | On-disk snapshots | Per account | AES-256-GCM (`ZPS1`), `id` bound via AAD, `0o600` atomic writes, plaintext zero-filled |
 | API version · WASM bytes | Shared per pool | Public assets only, with no cookies and no user data |
 
-- **Host allowlist.** `zaloUrl` checks every request and every redirect hop before any cookie is attached. It allows `https:` and `wss:` only, with no custom port and no userinfo, to `zalo.me`, `zaloapp.com`, `zadn.vn`, `zdn.vn`, `dlfl.vn` and their subdomains. It follows at most 8 redirects and caps API responses at 12 MiB.
+- **Host allowlist.** `zaloUrl` checks every request and every redirect hop before any cookie is attached. It allows `https:` and `wss:` only, with no custom port and no userinfo, to `zalo.me`, `zaloapp.com`, `zadn.vn`, `zdn.vn`, `dlfl.vn`, `dlfl.me`, `dlmd.me`, `z-cdn.me` and their subdomains. It follows at most 8 redirects and caps API responses at 12 MiB.
 - **Errors carry codes, not secrets.** No `ZaloWebError` contains a URL, query string, cookie, `deviceId` or proxy password. A blocked host is reported as `scheme://host` only.
 - **WebAssembly sandbox.** Zalo Web's phone-sync module gets only its own memory and a random source: no network, files, environment, `process` or cookies. The library never runs JavaScript the module hands back.
 - **Security policy.** See [`SECURITY.md`](./SECURITY.md) for responsible vulnerability reporting.

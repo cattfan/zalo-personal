@@ -230,4 +230,39 @@ describe('mô-đun mã hoá của Zalo chạy trong hộp kín', () => {
     const ok2 = instantiateSyncCrypto(fakeSyncModule({ extraImport: '__wbg___wbindgen_throw_0123456789abcdef' }));
     expect(ok2.trapped).toBe(false);
   });
+
+  it.skipIf(!simHasZstd)('giữ nguyên nội dung chữ cho type=0 kèm attach phụ và ánh xạ đúng các mã loại di động (ảnh 3/4, sticker 10, video 19, tệp 22)', async () => {
+    const metaChildZero = pack([1, pack([11, 0])]);
+    const metaPhoto = pack([1, pack([6, 'https://photo-stal-1.zdn.vn/a.jpg'], [7, 'https://photo-stal-1.zdn.vn/t.jpg'], [11, 0])]);
+    const metaSticker = pack([1, pack([9, 100], [10, 200], [11, 0])]);
+    const metaVideo = pack([1, pack([6, 'https://video-stal-1.dlmd.me/v.mp4'], [7, 'https://photo-stal-1.zdn.vn/vt.jpg'])]);
+    const metaFile = pack([1, pack([5, 'baogia.pdf'], [6, 'https://file-stal-1.dlfl.vn/baogia.pdf'])]);
+    const { got, run } = await start([{
+      id: '801',
+      messages: [
+        { id: '1', cid: '1', from: '801', at: 1000, type: 0, text: 'Xin chào shop!', meta: metaChildZero },
+        { id: '2', cid: '2', from: '801', at: 2000, type: 3, text: '', meta: metaPhoto },
+        { id: '3', cid: '3', from: '801', at: 3000, type: 10, text: '', meta: metaSticker },
+        { id: '4', cid: '4', from: '801', at: 4000, type: 19, text: '', meta: metaVideo },
+        { id: '5', cid: '5', from: '801', at: 5000, type: 22, text: '', meta: metaFile },
+      ],
+    }]);
+    expect(await run()).toMatchObject({ conversations: 1, messages: 5 });
+    const parsed = got.flatMap((g) => g.m.map((m) => readDirectMessage(m)!));
+    expect(parsed.map((m) => [m.type, typeof m.content === 'string' ? m.content : Object.keys(m.content as Record<string, unknown>).sort().join(',')])).toEqual([
+      ['webchat', 'Xin chào shop!'],
+      ['chat.photo', 'childnumber,href,thumb'],
+      ['chat.sticker', 'catId,childnumber,id'],
+      ['chat.video.msg', 'href,thumb'],
+      ['share.file', 'href,title'],
+    ]);
+  });
+
+  it.skipIf(!simHasZstd)('báo tiến độ chi tiết qua onProgress ở cả hai chặng conversations và messages', async () => {
+    const events: unknown[] = [];
+    const { run } = await start([one('801'), one('802')], { onProgress: (p) => { events.push(p); } });
+    expect(await run()).toMatchObject({ conversations: 2, messages: 2 });
+    expect(events[0]).toEqual({ phase: 'conversations', conversationsDone: 0, conversationsTotal: 2, messagesSynced: 0, batchIndex: 0, totalBatches: 1 });
+    expect(events[events.length - 1]).toEqual({ phase: 'messages', conversationsDone: 2, conversationsTotal: 2, messagesSynced: 2, batchIndex: 1, totalBatches: 1 });
+  });
 });

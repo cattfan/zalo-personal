@@ -49,7 +49,7 @@ describe('cookie', () => {
 });
 
 describe('đường ra mạng', () => {
-  it.each(['https://id.zalo.me/', 'https://jr.zaloapp.com/setsid', 'https://transfersync.zaloapp.com/b', 'https://s120-ava-talk.zadn.vn/a.jpg', 'https://stc-zlogin.zdn.vn/main.js', 'https://file-stal-15.dlfl.vn/f.pdf'])('cho phép tên miền chính thức của Zalo: %s', (u) => {
+  it.each(['https://id.zalo.me/', 'https://jr.zaloapp.com/setsid', 'https://transfersync.zaloapp.com/b', 'https://s120-ava-talk.zadn.vn/a.jpg', 'https://stc-zlogin.zdn.vn/main.js', 'https://file-stal-15.dlfl.vn/f.pdf', 'https://do1.dlfl.me/f.pdf', 'https://v1.dlmd.me/v.mp4', 'https://media-ten.z-cdn.me/m.jpg'])('cho phép tên miền chính thức của Zalo: %s', (u) => {
     expect(zaloUrl(u).href).toBe(u);
   });
 

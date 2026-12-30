@@ -13,7 +13,7 @@ Module-by-module inventory of the **209 functions**, **7 classes**, and **5 cons
 | `runtime.ts` | `detectRuntime`, `checkPlatformSupport`, `nativeTargetFor`, `NATIVE_TARGETS` (+ `RuntimeInfo`, `PlatformSupport`, `NativeTarget`) | Cross-runtime diagnostics (Node.js 20.19+, Bun, Deno), glibc vs musl detection, 9 prebuilt BoringSSL native target mappings, and non-throwing BoringSSL probe; also available via `@nextstudio/zalo-personal/runtime` |
 | `browser-transport.ts` | `createBrowserTransport`, `validateProxyUrl`, `redactProxyUrl` | Per-account native Rust + BoringSSL transport via `wreq-js` (lazy-loaded with clean `unsupported_platform` fallback diagnostics, TLS JA3/JA4, HTTP/2 SETTINGS, standalone BoringSSL WS TLS with zero leaked HTML navigation headers, HTTP/HTTPS/SOCKS4/SOCKS4a/SOCKS5/SOCKS5h proxy tunneling, bounded FD pool) |
 | `profile.ts` | `DEFAULT_CHROME_PROFILE`, `createBrowserProfile`, `randomBrowserProfile`, `createAccountIdentity`, `buildRequestHeaders`, `buildSocketHeaders`, `wsTlsOptionsFor`, `encodeFormData`, `defaultDeviceName` | Desktop browser profiles (Chrome, Edge, Firefox, Safari across Windows/macOS/Linux), family-accurate header ordering, Client Hints, `Sec-Fetch-*`, and browser-matched multipart boundaries |
-| `http.ts` | `ZaloHttp`, `nodeTransport` | Redirect-safe HTTP client (RFC 9110 `307`/`308` preservation, CORS cross-origin `Origin: null`, strict `https:`/`wss:` allowlist for `zalo.me`, `zaloapp.com`, `zadn.vn`, `zdn.vn`, `dlfl.vn`, max 8 redirects, 12 MiB cap) |
+| `http.ts` | `ZALO_HOSTS`, `ZaloHttp`, `nodeTransport` | Redirect-safe HTTP client (RFC 9110 `307`/`308` preservation, CORS cross-origin `Origin: null`, strict `https:`/`wss:` allowlist for `zalo.me`, `zaloapp.com`, `zadn.vn`, `zdn.vn`, `dlfl.vn`, `dlfl.me`, `dlmd.me`, `z-cdn.me`, max 8 redirects, 12 MiB cap) |
 | `cookies.ts` | `CookieJar` (+ `StoredCookie`) | RFC 6265 cookie jar scoped to `zalo.me` and `zaloapp.com` (`Secure`, `hostOnly`, `Path`, expiry pruning, `onChange` hook) |
 | `qr-login.ts` | `loginWithQr` | Multi-round QR authentication (handles second scan `status: 4`, `qr_expired`, `qr_declined`, `aborted`, and `checksession` SSO hop through `jr.zaloapp.com`) |
 | `session.ts` | `detectApiVersion`, `openSession`, `logout` | Live Zalo Web API version discovery, AES + `signkey` session bootstrap, multi-host service map, and clean SSO logout |
@@ -30,11 +30,13 @@ Module-by-module inventory of the **209 functions**, **7 classes**, and **5 cons
 - **`send-rich.ts`**: `sendLink`, `readLinkPreview`, `isSafeUrl`, `sendVoice`, `sendVideo`, `sendContactCard`, `sendBankCard`, `forwardText`, `reportAbuse`, `sendSticker`
 - **`message-actions.ts`**: `REACTIONS`, `react` (51 Zalo Web reactions + `null` to clear), `recallMessage`, `deleteMessage`, `markDelivered`, `markSeen`, `sendTyping`
 - **`messages.ts`**: `readDirectMessage`, `readGroupMessage`, `messageRef`
+- **`content.ts`**: `parseMessageContent`, `parseMessage`, `ZALO_EMOTICONS`, `formatZaloEmoticons`, `reactionEmoji`, `stickerImageUrl` (discriminated union parser resilient against nested JSON `params` and real-world `chat.undo` object `customMsg`)
+- **`media.ts`**: `ZALO_MEDIA_HOSTS`, `isZaloJxlUrl`, `normalizeMediaUrl`, `sniffImageType`, `downloadMedia` (automatic Zalo Mobile `/jxl/` → `/jpg/` rewrite and magic-byte validation)
 - **`events.ts`** *(types exported from root)*: `ZaloReaction`, `ZaloReceipt`, `ZaloTyping`, `ZaloGroupEvent`, `ZaloFriendEvent`
 
 ### History & phone sync
 - **`group-history.ts`**: `readGroupHistory` (backed by `group_cloud_message` `/api/cm/getrecentv2`), `readGroupCloudHistory`
-- **`phone-sync.ts`**: `syncFromPhone` (streams encrypted history batches from the phone; resolves `node:zlib` `zstdDecompress` lazily for Node 20 compatibility)
+- **`phone-sync.ts`**: `syncFromPhone` (streams encrypted history batches from the phone with real mobile protobuf type mapping and `onProgress` reporting; resolves `node:zlib` `zstdDecompress` lazily for Node 20 compatibility)
 - **`sync-crypto.ts`**: `loadSyncCrypto`, `loadSyncCryptoBytes`, `instantiateSyncCrypto` (isolated WebAssembly sandbox with minimal imports and zero JS execution)
 
 ### Contacts, profiles & outreach
@@ -82,5 +84,5 @@ Verified directly against a spare Zalo account (`chrome_149` on Windows via `wre
 | Group operations & history | Pass | Members resolved from `memVerList`; `readGroupHistory` migrated to `group_cloud_message` (`/api/cm/getrecentv2`) |
 | Delivery & seen receipts (`502`, `522`) | Pass | Receipt parsing handles live Zalo's `seen: 1` / `seenUids` nested inside `delivereds[]` as well as `seens` / `groupSeens` |
 | Phone-sync WASM (`loadSyncCrypto`) | Pass | Downloaded and instantiated live WebAssembly from `chat.zalo.me` |
-| Phone history sync (`syncFromPhone`) | Patched, 1 live pass pending | Fixed numeric `isLast: 1` flag and added `transfersync.zaloapp.com` allowlist |
+| Phone history sync (`syncFromPhone`) | Pass | Live verified across 208 threads / 74,913 real messages; fixed numeric `isLast: 1`, mobile protobuf message types (`0/1/3/4/6/10/12/15/18/19/20/22/23/24/33`), auxiliary `m.attach[0]` text preservation, and `/jxl/` → `/jpg/` CDN rewrite |
 | Outreach, settings writes, bank calls | Simulator only | Intentionally skipped on real accounts to avoid unsolicited contact or account mutations |

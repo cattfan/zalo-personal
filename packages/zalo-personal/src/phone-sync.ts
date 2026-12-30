@@ -17,6 +17,16 @@ export type PhoneStatus = 'active' | 'idle' | 'waiting_confirm' | 'confirmed' | 
 const STATUS: Record<number, PhoneStatus> = { 1: 'active', 2: 'idle', 3: 'waiting_confirm', 4: 'confirmed', 5: 'confirmed', 6: 'rejected', 7: 'cancelled', 8: 'busy', 9: 'low_storage', 10: 'logged_out' };
 const STOPS: ReadonlySet<PhoneStatus> = new Set(['rejected', 'cancelled', 'busy', 'low_storage', 'logged_out']);
 
+/** Tiến độ từng chặng khi đồng bộ tin nhắn từ điện thoại. */
+export interface PhoneSyncProgress {
+  phase: 'conversations' | 'messages';
+  conversationsDone: number;
+  conversationsTotal: number;
+  messagesSynced: number;
+  batchIndex: number;
+  totalBatches: number;
+}
+
 /** Một hội thoại điện thoại đang giữ. */
 export interface PhoneConversation { threadId: string; group: boolean; lastAt: number }
 export interface PhoneSyncOptions {
@@ -25,6 +35,8 @@ export interface PhoneSyncOptions {
   /** Tên hiện trên điện thoại khi hỏi. Bỏ trống sẽ lấy theo hồ sơ trình duyệt (vd: "Chrome - Windows"). */
   deviceName?: string;
   onStatus?(status: PhoneStatus): void;
+  /** Báo tiến độ từng lượt hội thoại và số tin nhắn đã giải nén xong. */
+  onProgress?(progress: PhoneSyncProgress): void;
   /** Chọn hội thoại để lấy tin; hội thoại không được chọn thì tin của nó không rời điện thoại. Không khai thì lấy hết. */
   pick?(conversations: PhoneConversation[]): PhoneConversation[] | Promise<PhoneConversation[]>;
   /** Tin của một hội thoại, cũ trước trong từng lượt, một hội thoại có thể tới nhiều lượt. Cùng dạng với tin ở đường nghe: đọc bằng readDirectMessage hoặc readGroupMessage. Chờ xong lượt này mới lấy lượt sau. */
@@ -228,17 +240,40 @@ function resolver(s: ZaloSession): { load: (ids: Iterable<string>) => Promise<vo
   };
 }
 
+/** Chuyển mã loại tin trong gói đồng bộ của điện thoại sang msgType chuẩn của Zalo Web. */
+function syncMsgType(type: number): string {
+  switch (type) {
+    case 0:
+    case 1: return 'webchat';
+    case 3:
+    case 4: return 'chat.photo';
+    case 6: return 'chat.voice';
+    case 10: return 'chat.sticker';
+    case 12:
+    case 15: return 'chat.recommended';
+    case 18: return 'chat.location.new';
+    case 19: return 'chat.video.msg';
+    case 20: return 'chat.info';
+    case 22: return 'share.file';
+    case 23: return 'chat.gif';
+    case 24:
+    case 33: return 'chat.undo';
+    default: return typeOfClientType(type);
+  }
+}
+
 /** Tin của điện thoại ở đúng dạng của tin tới qua đường nghe. */
 function toLive(s: ZaloSession, c: PhoneConversation, convId: string, m: PackedMessage, idOfGlobal: (id: string) => string | undefined): Json {
   const known = idOfGlobal(m.senderId);
   // Zalo không đổi được mã người gửi: ở 1-1 thì chỉ có hai người; trong nhóm thì giữ mã dùng chung, có tiền tố, để tin không mất.
   const sender = known ?? (c.group ? `gid:${m.senderId}` : m.senderId === convId ? c.threadId : s.uid);
-  const inner = m.type === 1 ? m.content : unpack(m.content);
+  const isText = m.type === 0 || m.type === 1;
+  const inner = isText ? m.content : unpack(m.content);
   return {
     // Tin cũ có khi không còn mã chung: dùng mã phía máy gửi, có tiền tố để không lẫn với mã thật.
-    msgId: m.msgId === '0' ? `cli:${m.cliMsgId}` : m.msgId, cliMsgId: m.cliMsgId, ts: m.sentAt, msgType: typeOfClientType(m.type), ttl: m.ttlMs,
+    msgId: m.msgId === '0' ? `cli:${m.cliMsgId}` : m.msgId, cliMsgId: m.cliMsgId, ts: m.sentAt, msgType: syncMsgType(m.type), ttl: m.ttlMs,
     uidFrom: sender === s.uid ? '0' : sender, idTo: c.group || sender === s.uid ? c.threadId : '0',
-    content: m.type === 1 || isRecord(inner) ? inner : m.attach[0] ?? m.content,
+    content: isText ? m.content : (isRecord(inner) ? inner : m.attach[0] ?? m.content),
     ...(m.mentions.length > 0 && { mentions: m.mentions.map((x) => ({ ...x, uid: idOfGlobal(x.uid) ?? x.uid })) }),
     ...(m.quote && { quote: { ownerId: idOfGlobal(m.quote.ownerId), globalMsgId: m.quote.msgId, cliMsgId: m.quote.cliMsgId, msg: m.quote.text } }),
   };
@@ -270,7 +305,11 @@ export async function syncFromPhone(s: ZaloSession, listener: ZaloListener, cryp
   const chosen = new Set((opts.pick === undefined ? newest : await opts.pick(newest)).map((c) => `${c.group ? 'g' : 'u'}${c.threadId}`));
   const wanted = [...byPartition].filter(([, c]) => chosen.has(`${c.group ? 'g' : 'u'}${c.threadId}`)).sort(([, a], [, b]) => b.lastAt - a.lastAt);
   out.conversations = wanted.length;
+  const totalBatches = Math.ceil(wanted.length / PER_REQUEST);
+  opts.onProgress?.({ phase: 'conversations', conversationsDone: 0, conversationsTotal: wanted.length, messagesSynced: 0, batchIndex: 0, totalBatches });
+  const doneThreads = new Set<string>();
   for (let i = 0; i < wanted.length; i += PER_REQUEST) {
+    const batchIndex = Math.floor(i / PER_REQUEST) + 1;
     const queries = wanted.slice(i, i + PER_REQUEST).map(([partition, c]) => ({ partition, from: opts.from, to: c.lastAt, limit: NO_LIMIT }));
     for await (const b of sync.ask({ type: 'message', queries }, lost)) {
       const parts = readPartitions(b);
@@ -278,6 +317,7 @@ export async function syncFromPhone(s: ZaloSession, listener: ZaloListener, cryp
       for (const p of parts) {
         const c = byPartition.get(p.id);
         if (c === undefined) { lost([], 'sync_unknown_partition'); continue; }
+        doneThreads.add(p.id);
         // 1 gửi hỏng, 2 đang gửi.
         const sent = p.messages.filter((m) => m.status !== 1 && m.status !== 2);
         out.unsent += p.messages.length - sent.length;
@@ -285,6 +325,7 @@ export async function syncFromPhone(s: ZaloSession, listener: ZaloListener, cryp
         out.messages += sent.length;
         if (sent.length > 0) await opts.onMessages(c, sent.sort((a, z) => a.sentAt - z.sentAt).map((m) => toLive(s, c, p.id.slice(p.id.indexOf('/') + 1), m, ids.get)));
       }
+      opts.onProgress?.({ phase: 'messages', conversationsDone: doneThreads.size, conversationsTotal: wanted.length, messagesSynced: out.messages, batchIndex, totalBatches });
     }
   }
   return out;
