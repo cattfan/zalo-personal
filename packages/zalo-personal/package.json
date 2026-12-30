@@ -1,6 +1,6 @@
 {
   "name": "@nextstudio/zalo-personal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TypeScript client for Zalo Web with a native Rust BoringSSL transport, strict multi-account isolation and a self-healing realtime listener. Runs on Node.js 20.19+, Bun and Deno.",
   "license": "MIT",
   "author": "cattfan (Next Studio)",

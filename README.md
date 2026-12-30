@@ -72,6 +72,7 @@ await account.listen({
 | [`@nextstudio/zalo-personal-cli`](./packages/zalo-personal-cli) | `zalo-personal` (`doctor`, `keygen`, `login`, `send`, `friends`, `groups`, `listen --ndjson`, `sync`, `logout`) | 0 | Quản trị từ terminal, cron job, ống dẫn Unix / `jq`, Termux |
 | [`@nextstudio/zalo-personal-mcp`](./packages/zalo-personal-mcp) | `zalo-personal-mcp` (10 công cụ MCP + `zalo://status`, hỗ trợ `--read-only`) | 0 | Cắm vào Claude Desktop, Cursor, Antigravity, Windsurf, OpenClaw |
 | [`@nextstudio/zalo-personal-bridge`](./packages/zalo-personal-bridge) | `zalo-personal-bridge` (HTTP REST, OpenAPI 3.1, SSE `/v1/events`, HMAC-SHA256 Webhook) | 0 | Gọi từ Python, Go, Rust, PHP, Java, C#, n8n, Make hoặc Docker |
+| [`@nextstudio/zalo-personal-sim`](./tooling/zalo-personal-sim) | Máy chủ Zalo Web và điện thoại giả lập trong bộ nhớ | 0 | Viết test cho ứng dụng mà không cần tài khoản thật |
 
 | Runtime / Hệ điều hành | Hỗ trợ | Ghi chú |
 |---|---|---|

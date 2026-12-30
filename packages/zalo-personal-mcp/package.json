@@ -1,6 +1,6 @@
 {
   "name": "@nextstudio/zalo-personal-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Model Context Protocol (MCP) stdio server for @nextstudio/zalo-personal: lets Claude Desktop, Cursor, Antigravity, Windsurf, VS Code and OpenClaw read and send Zalo personal messages safely.",
   "license": "MIT",
   "author": "cattfan (Next Studio)",

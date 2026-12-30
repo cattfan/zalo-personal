@@ -235,7 +235,7 @@ importers:
         version: link:../../tooling/zalo-personal-sim
 
   tooling/zalo-personal-sim:
-    dependencies:
+    devDependencies:
       '@nextstudio/zalo-personal':
         specifier: workspace:*
         version: link:../../packages/zalo-personal

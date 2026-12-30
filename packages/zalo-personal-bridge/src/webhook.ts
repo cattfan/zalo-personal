@@ -355,7 +355,7 @@ export class WebhookDispatcher {
   async #deliver(item: QueueItem): Promise<void> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json; charset=utf-8',
-      'User-Agent': 'zalo-personal-bridge/0.1.0',
+      'User-Agent': 'zalo-personal-bridge/0.1.1',
       'X-Zalo-Event': item.event.event,
       'X-Zalo-Delivery': item.deliveryId,
       'X-Zalo-Timestamp': String(Date.now()),

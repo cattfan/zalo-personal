@@ -64,7 +64,8 @@ jobs:
             @nextstudio/zalo-personal \
             @nextstudio/zalo-personal-cli \
             @nextstudio/zalo-personal-mcp \
-            @nextstudio/zalo-personal-bridge; do
+            @nextstudio/zalo-personal-bridge \
+            @nextstudio/zalo-personal-sim; do
             pnpm --filter "${pkg}" pack --pack-destination "${PWD}/release-assets"
           done
           (cd release-assets && sha256sum *.tgz > SHA256SUMS.txt)

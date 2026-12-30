@@ -1,6 +1,6 @@
 {
   "name": "@nextstudio/zalo-personal-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Command-line interface for @nextstudio/zalo-personal: doctor, QR login, send, friends, groups, phone history sync and an NDJSON realtime stream.",
   "license": "MIT",
   "author": "cattfan (Next Studio)",
