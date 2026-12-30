@@ -9,7 +9,7 @@ const AUTH_SECURITY = [{ bearerAuth: [] }, { apiKeyAuth: [] }];
  * Generates the complete OpenAPI 3.1.0 specification for `@nextstudio/zalo-personal-bridge`.
  */
 export function buildOpenApiSpec(opts: OpenApiOptions = {}): Record<string, unknown> {
-  const version = opts.version ?? '0.1.1';
+  const version = opts.version ?? '0.2.0';
 
   return {
     openapi: '3.1.0',

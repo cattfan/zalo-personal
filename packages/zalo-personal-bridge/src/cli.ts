@@ -4,7 +4,7 @@ import { createEncryptedFileStore } from '@nextstudio/zalo-personal';
 import { loadBridgeConfigFromEnv } from './config.ts';
 import { createBridgeServer } from './server.ts';
 
-const VERSION = '0.1.1';
+const VERSION = '0.2.0';
 
 function printHelp(): void {
   process.stdout.write(

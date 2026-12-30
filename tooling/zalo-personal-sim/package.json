@@ -1,6 +1,6 @@
 {
   "name": "@nextstudio/zalo-personal-sim",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "In-memory Zalo Web server and phone simulator for testing apps built on @nextstudio/zalo-personal. Opens no network sockets.",
   "license": "MIT",
   "author": "cattfan (Next Studio)",
