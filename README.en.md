@@ -72,6 +72,7 @@ await account.listen({
 | [`@nextstudio/zalo-personal-cli`](./packages/zalo-personal-cli) | `zalo-personal` (`doctor`, `keygen`, `login`, `send`, `friends`, `groups`, `listen --ndjson`, `sync`, `logout`) | 0 | Shell ops, cron jobs, Unix/`jq` pipelines, Termux |
 | [`@nextstudio/zalo-personal-mcp`](./packages/zalo-personal-mcp) | `zalo-personal-mcp` (10 MCP tools + `zalo://status`, optional `--read-only`) | 0 | Claude Desktop, Cursor, Antigravity, Windsurf, OpenClaw |
 | [`@nextstudio/zalo-personal-bridge`](./packages/zalo-personal-bridge) | `zalo-personal-bridge` (HTTP REST, OpenAPI 3.1, SSE `/v1/events`, HMAC-SHA256 Webhooks) | 0 | Python, Go, Rust, PHP, Java, C#, n8n, Make, Docker |
+| [`@nextstudio/zalo-personal-sim`](./tooling/zalo-personal-sim) | In-memory Zalo Web server and phone simulator | 0 | Testing your app without a real account |
 
 | Runtime / OS | Support | Notes |
 |---|---|---|

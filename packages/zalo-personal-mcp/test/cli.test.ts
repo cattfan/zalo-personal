@@ -70,7 +70,7 @@ describe.skipIf(entry === undefined)('zalo-personal-mcp command', () => {
 
   it('prints its version and help without starting the server', async () => {
     const [version, help] = await Promise.all([run(['--version'], []), run(['--help'], [])]);
-    expect([version.code, version.stdout]).toEqual([0, '0.1.0\n']);
+    expect([version.code, version.stdout]).toEqual([0, '0.1.1\n']);
     expect(help.code).toBe(0);
     expect(help.stdout).toContain('ZALO_SNAPSHOT_DIR');
     expect(help.stdout).toContain('--read-only');
